@@ -1,0 +1,111 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ═══════════════════════════════════════════════════
+   BASE STYLES
+   ═══════════════════════════════════════════════════ */
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-surface-950 text-surface-200 font-sans;
+    background-image:
+      linear-gradient(rgba(30, 41, 59, 0.12) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(30, 41, 59, 0.12) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type='number'] {
+    -moz-appearance: textfield;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   LED STRIP VISUAL EFFECTS
+   ═══════════════════════════════════════════════════ */
+
+@layer components {
+  /* LED dot pattern overlay on strip segments */
+  .led-dots {
+    background-image: radial-gradient(
+      circle 1.5px at center,
+      rgba(255, 255, 255, 0.45) 0%,
+      transparent 100%
+    );
+    background-size: 8px 100%;
+    background-repeat: repeat-x;
+    background-position: center center;
+  }
+
+  /* Warm LED glow gradient */
+  .led-warm {
+    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 40%, #fde68a 100%);
+  }
+
+  /* Cool LED glow gradient */
+  .led-cool {
+    background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 40%, #93c5fd 100%);
+  }
+
+  /* Waste segment diagonal hash */
+  .waste-pattern {
+    background-color: #1e293b;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 4px,
+      rgba(100, 116, 139, 0.2) 4px,
+      rgba(100, 116, 139, 0.2) 5px
+    );
+  }
+
+  /* Segment colors for different cuts */
+  .segment-0 { background: linear-gradient(135deg, #818cf8, #a78bfa); }
+  .segment-1 { background: linear-gradient(135deg, #34d399, #6ee7b7); }
+  .segment-2 { background: linear-gradient(135deg, #f472b6, #f9a8d4); }
+  .segment-3 { background: linear-gradient(135deg, #fb923c, #fdba74); }
+  .segment-4 { background: linear-gradient(135deg, #38bdf8, #7dd3fc); }
+  .segment-5 { background: linear-gradient(135deg, #a78bfa, #c4b5fd); }
+  .segment-6 { background: linear-gradient(135deg, #fbbf24, #fde68a); }
+  .segment-7 { background: linear-gradient(135deg, #f87171, #fca5a5); }
+
+  /* Glass card style */
+  .glass-card {
+    @apply bg-surface-900/80 backdrop-blur-sm border border-surface-800 rounded-xl shadow-lg;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   CUSTOM SCROLLBAR
+   ═══════════════════════════════════════════════════ */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
