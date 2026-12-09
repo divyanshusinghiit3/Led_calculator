@@ -4,9 +4,16 @@ import { StockPanel } from './StockPanel';
 import { VisualLedStrip } from './VisualLedStrip';
 import { exportSingleFixturePdf } from '../utils/pdfExport';
 import type { FixtureOption } from '../types';
+import { MAX_EXTRUSION_LENGTH_MM } from '../types';
 
 export default function RequirementsInput() {
   const {
+    drawingNo,
+    setDrawingNo,
+    cct,
+    setCct,
+    cri,
+    setCri,
     requestedLengthMm,
     setRequestedLengthMm,
     quantityRequested,
@@ -15,6 +22,8 @@ export default function RequirementsInput() {
     setOptimizationMode,
     gapToleranceMm,
     setGapToleranceMm,
+    endGapMm,
+    setEndGapMm,
     calculationResult,
     runCalculation,
     selectedOptionId,
@@ -28,24 +37,32 @@ export default function RequirementsInput() {
   const [customSelectedOption, setCustomSelectedOption] = useState<FixtureOption | null>(null);
   const [showStockModal, setShowStockModal] = useState<boolean>(false);
 
+
+
   useEffect(() => {
     if (requestedLengthMm > 0 && !calculationResult) {
       runCalculation();
     }
-  }, [moduleSizes]);
+  }, [requestedLengthMm, calculationResult, runCalculation]);
 
-  // Generate intelligent presets based on active module sizes
+  // Generate intelligent presets based on active module sizes & configured end gaps
   const baseSize = moduleSizes[0] || 1120;
+  const totalEndGap = endGapMm * 2;
   const lengthPresets = Array.from(
     new Set([
-      baseSize + 4,
-      Math.round(baseSize / 2) + 4,
+      2170,
+      1124,
+      1120,
+      baseSize + totalEndGap,
+      Math.round(baseSize / 2) + totalEndGap,
       baseSize,
-      Math.round(baseSize * 1.5) + 4,
-      baseSize * 2 + 4,
-      moduleSizes[moduleSizes.length - 1] + 4,
+      Math.round(baseSize * 1.5) + totalEndGap,
+      baseSize * 2 + totalEndGap,
+      1680,
+      2240,
+      moduleSizes[moduleSizes.length - 1] + totalEndGap,
     ])
-  ).filter((l) => l > 0);
+  ).filter((l) => l > 0 && l <= MAX_EXTRUSION_LENGTH_MM);
 
   const quantityPresets = [1, 2, 5, 10, 25];
 
@@ -64,72 +81,88 @@ export default function RequirementsInput() {
   // Reset customSelectedOption when inputs change
   useEffect(() => {
     setCustomSelectedOption(null);
-  }, [requestedLengthMm, quantityRequested, optimizationMode, selectedOptionId]);
+  }, [requestedLengthMm, quantityRequested, optimizationMode, gapToleranceMm, endGapMm, selectedOptionId]);
 
   return (
-    <div className="animate-slide-up max-w-5xl mx-auto space-y-5">
+    <div className="animate-slide-up w-full space-y-4">
       {/* Live Stock Panel */}
       <StockPanel />
 
-      {/* Input Form */}
-      <div className="glass-card p-5 sm:p-7 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-surface-800">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-surface-100 flex items-center gap-2">
-              <span>⚡</span> Fixture Length Calculator
-            </h2>
-            <p className="text-xs text-surface-400 mt-0.5">
-              Enter target extrusion length to calculate optimal module breakdown, joints, and end gaps.
-            </p>
+      {/* Main Studio Two-Column Grid: Left Controls (5 cols) & Right Results/Dispatch (7 cols) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+            {/* LEFT COLUMN: Controls & Precision Parameters Form */}
+            <div className="xl:col-span-5 glass-card p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-surface-800">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-surface-100 flex items-center gap-2">
+                <span>⚡</span> Fixture Length Calculator
+              </h2>
+              <p className="text-xs text-surface-400 mt-0.5">
+                Target extrusion length, tag, quantity & optical gap rules.
+              </p>
+            </div>
+
+            {/* Quick Parameters Badge */}
+            <div className="flex items-center gap-1.5 text-xs font-mono text-surface-400 bg-surface-900 px-2.5 py-1 rounded-lg border border-surface-800 shrink-0">
+              <span className="text-amber-300 font-bold">#{drawingNo || '1001'}</span>
+              <span>•</span>
+              <span className="text-amber-300">{cct || '3000K'}</span>
+              <span>•</span>
+              <span className="text-surface-300">{endGapMm}mm ends</span>
+            </div>
           </div>
 
-          {/* Quick Parameters Badge */}
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-surface-400 bg-surface-900 px-3 py-1.5 rounded-lg border border-surface-800">
-            <span className="text-amber-300 font-bold">Sizes: {moduleSizes.map((s) => `${s}mm`).join(', ')}</span>
-            <span>•</span>
-            <span>2mm End Gaps</span>
-            <span>•</span>
-            <span className="text-surface-200 capitalize">{optimizationMode.replace('-', ' ')}</span>
-          </div>
-        </div>
-
-        {/* Inputs Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-end">
-          {/* 1. Target Length */}
-          <div className="md:col-span-5 space-y-2">
+          {/* 1. Target Extrusion Length */}
+          <div className="space-y-1.5">
             <label className="text-xs font-bold uppercase tracking-wider text-surface-300 flex items-center justify-between">
-              <span>Extrusion Length (mm)</span>
-              <span className="text-amber-400 font-mono text-[11px]">Required</span>
+              <span>Extrusion Length</span>
+              <span className="px-1.5 py-0.5 rounded text-xs font-mono bg-amber-500/20 text-amber-300 font-bold">
+                Target mm
+              </span>
             </label>
             <div className="relative">
               <input
                 type="number"
                 min={1}
+                max={MAX_EXTRUSION_LENGTH_MM}
                 step={1}
                 value={requestedLengthMm || ''}
-                onChange={(e) => setRequestedLengthMm(parseInt(e.target.value) || 0)}
-                placeholder="e.g. 1124"
-                className="w-full px-4 py-3 bg-surface-900 border border-surface-700 rounded-xl font-mono text-lg sm:text-xl font-bold text-amber-300 placeholder-surface-600 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all"
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === '') {
+                    setRequestedLengthMm(0);
+                  } else {
+                    const parsed = parseInt(raw, 10);
+                    setRequestedLengthMm(isNaN(parsed) ? 0 : Math.min(MAX_EXTRUSION_LENGTH_MM, Math.max(0, parsed)));
+                  }
+                }}
+                onWheel={(e) => e.currentTarget.blur()}
+                placeholder="e.g. 2170"
+                className="w-full pl-4 pr-12 py-2.5 bg-surface-900 border border-surface-700/80 hover:border-surface-600 rounded-xl font-mono text-xl font-black text-amber-300 placeholder-surface-600 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all shadow-inner"
               />
-              <span className="absolute right-4 top-3.5 font-mono text-sm font-bold text-surface-500">
+              <span className="absolute right-4 top-3 font-mono text-xs font-bold text-surface-400">
                 mm
               </span>
             </div>
+            <div className="flex items-center justify-between text-xs font-mono text-surface-400 pt-0.5 px-0.5">
+              <span>Supports 1 to 100,000 mm</span>
+              <span className="text-amber-400/90 font-bold">Max: 100,000mm (100m)</span>
+            </div>
 
             {/* Presets */}
-            <div className="flex flex-wrap items-center gap-1 pt-1">
-              <span className="text-[10px] font-mono text-surface-500 uppercase mr-1">
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-xs font-mono text-surface-400 uppercase tracking-wide">
                 Presets:
               </span>
-              {lengthPresets.map((val) => (
+              {lengthPresets.slice(0, 6).map((val) => (
                 <button
                   key={val}
                   type="button"
                   onClick={() => setRequestedLengthMm(val)}
-                  className={`px-2 py-0.5 text-xs font-mono rounded-lg border transition-all ${
+                  className={`px-2 py-0.5 text-xs font-mono rounded-md border transition-all ${
                     requestedLengthMm === val
-                      ? 'bg-amber-500 text-surface-950 font-bold border-amber-400'
-                      : 'bg-surface-800 text-surface-300 border-surface-700 hover:border-surface-600'
+                      ? 'bg-amber-500 text-surface-950 font-bold border-amber-400 shadow-sm'
+                      : 'bg-surface-800/80 text-surface-300 border-surface-700/80 hover:border-surface-600 hover:text-white'
                   }`}
                 >
                   {val}mm
@@ -138,331 +171,523 @@ export default function RequirementsInput() {
             </div>
           </div>
 
-          {/* 2. Quantity */}
-          <div className="md:col-span-3 space-y-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-surface-300 flex items-center justify-between">
-              <span>Quantity (Qty)</span>
-              <span className="text-surface-400 font-mono text-[11px]">Max: 100</span>
-            </label>
-
-            <div className="flex items-center bg-surface-900 border border-surface-700 rounded-xl p-1">
-              <button
-                type="button"
-                onClick={() => setQuantityRequested(quantityRequested - 1)}
-                disabled={quantityRequested <= 1}
-                className="w-9 h-9 flex items-center justify-center rounded-lg bg-surface-800 hover:bg-surface-700 disabled:opacity-30 text-surface-200 font-bold text-base transition-all"
-              >
-                −
-              </button>
-              <input
-                type="number"
-                min={1}
-                max={100}
-                value={quantityRequested === 0 ? '' : quantityRequested}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  if (raw === '') setQuantityRequested(0);
-                  else {
-                    const val = parseInt(raw, 10);
-                    if (!isNaN(val)) setQuantityRequested(Math.max(0, Math.min(100, val)));
-                  }
-                }}
-                onBlur={() => {
-                  if (quantityRequested <= 0) setQuantityRequested(1);
-                }}
-                className="w-full text-center bg-transparent font-mono text-lg font-bold text-amber-300 focus:outline-none py-1"
-              />
-              <button
-                type="button"
-                onClick={() => setQuantityRequested(quantityRequested + 1)}
-                disabled={quantityRequested >= 100}
-                className="w-9 h-9 flex items-center justify-center rounded-lg bg-surface-800 hover:bg-surface-700 disabled:opacity-30 text-surface-200 font-bold text-base transition-all"
-              >
-                +
-              </button>
-            </div>
-
-            {/* Quick Qty Buttons */}
-            <div className="flex items-center gap-1 pt-1 justify-center">
-              {quantityPresets.map((qVal) => (
-                <button
-                  key={qVal}
-                  type="button"
-                  onClick={() => setQuantityRequested(qVal)}
-                  className={`px-2 py-0.5 text-xs font-mono rounded border transition-all ${
-                    quantityRequested === qVal
-                      ? 'bg-amber-500 text-surface-950 font-bold border-amber-400'
-                      : 'bg-surface-800 text-surface-400 border-surface-700 hover:border-surface-600'
-                  }`}
-                >
-                  {qVal}×
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 3. Joint Gap Setting */}
-          <div className="md:col-span-4 p-3 bg-surface-900 rounded-xl border border-surface-800 space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <label className="font-bold text-surface-300">Max Joint Gap:</label>
-              <span className="font-mono font-bold text-amber-300 text-sm">
-                {gapToleranceMm} mm
-              </span>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={5}
-              step={0.5}
-              value={gapToleranceMm}
-              onChange={(e) => setGapToleranceMm(parseFloat(e.target.value))}
-              className="w-full h-2 bg-surface-800 rounded-lg appearance-none cursor-pointer accent-amber-500"
-            />
-            <div className="flex justify-between text-[9px] font-mono text-surface-500">
-              <span>0mm (flush)</span>
-              <span>3mm (standard)</span>
-              <span>5mm</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Calculation Modes */}
-        <div className="space-y-2.5 pt-3 border-t border-surface-800">
-          <label className="text-xs font-bold uppercase tracking-wider text-surface-300">
-            Calculation Mode:
-          </label>
-
+          {/* 2. Drawing No. & Batch Quantity (Side-by-Side) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {/* Mode 1: Stock Priority */}
-            <button
-              type="button"
-              onClick={() => setOptimizationMode('stock-specific')}
-              className={`p-3.5 rounded-xl border text-left transition-all ${
-                optimizationMode === 'stock-specific'
-                  ? 'bg-amber-500/10 border-amber-500/60 ring-1 ring-amber-500/30'
-                  : 'bg-surface-900/70 border-surface-800 hover:border-surface-700'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="font-bold text-sm text-surface-100 flex items-center gap-1.5">
-                  <span>📦</span> Stock Priority Mode
+            {/* Drawing No. (Tag) */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-surface-300 flex items-center justify-between">
+                <span>Drawing Tag #</span>
+                <span className="px-1.5 py-0.5 rounded text-xs font-mono bg-surface-800 text-surface-300">
+                  Tag
                 </span>
-                {optimizationMode === 'stock-specific' && (
-                  <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-amber-400 text-surface-950 font-mono">
-                    ACTIVE
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-surface-400 leading-snug">
-                Prioritizes largest modules (1120mm first) to minimize cuts and waste.
-              </p>
-            </button>
-
-            {/* Mode 2: Precision Extrusion Mode */}
-            <button
-              type="button"
-              onClick={() => setOptimizationMode('client-specific')}
-              className={`p-3.5 rounded-xl border text-left transition-all ${
-                optimizationMode === 'client-specific'
-                  ? 'bg-amber-500/10 border-amber-500/60 ring-1 ring-amber-500/30'
-                  : 'bg-surface-900/70 border-surface-800 hover:border-surface-700'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="font-bold text-sm text-surface-100 flex items-center gap-1.5">
-                  <span>🎯</span> Exact Extrusion Mode
-                </span>
-                {optimizationMode === 'client-specific' && (
-                  <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-amber-400 text-surface-950 font-mono">
-                    ACTIVE
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-surface-400 leading-snug">
-                Adjusts module combinations and joint gaps to match target extrusion length exactly.
-              </p>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Results Section */}
-      {result && (
-        <div className="space-y-4">
-          {result.warningMessage && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono flex items-center gap-2">
-              <span>⚠️</span>
-              <span>{result.warningMessage}</span>
-            </div>
-          )}
-
-          {/* Section Heading */}
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-surface-100 flex items-center gap-2">
-              <span>📊</span> Achievable Options for {requestedLengthMm}mm ({quantityRequested}×)
-            </h3>
-            <span className="text-xs font-mono text-surface-400">
-              Select an option below to preview & dispatch
-            </span>
-          </div>
-
-          {/* 3 Result Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            <OptionCard
-              option={result.closest}
-              badgeColor="amber"
-              isSelected={selectedOptionId === result.closest.id && !customSelectedOption}
-              onSelect={() => {
-                setCustomSelectedOption(null);
-                setSelectedOptionId(result.closest.id);
-              }}
-            />
-
-            <OptionCard
-              option={result.atOrBelow}
-              badgeColor="emerald"
-              isSelected={selectedOptionId === result.atOrBelow.id && !customSelectedOption}
-              onSelect={() => {
-                setCustomSelectedOption(null);
-                setSelectedOptionId(result.atOrBelow.id);
-              }}
-            />
-
-            <OptionCard
-              option={result.atOrAbove}
-              badgeColor="blue"
-              isSelected={selectedOptionId === result.atOrAbove.id && !customSelectedOption}
-              onSelect={() => {
-                setCustomSelectedOption(null);
-                setSelectedOptionId(result.atOrAbove.id);
-              }}
-            />
-          </div>
-
-          {/* Selected Option Detail & Action Box */}
-          {currentSelectedOption && (
-            <div className="glass-card p-5 border-amber-500/30 bg-surface-900/90 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold">
-                      {currentSelectedOption.title}
-                    </span>
-                    <span className="text-xs text-surface-400 font-mono">
-                      ({quantityRequested}× unit{quantityRequested > 1 ? 's' : ''})
-                    </span>
-                  </div>
-
-                  <h4 className="text-xl font-black text-surface-100 font-mono mt-0.5">
-                    {currentSelectedOption.achievedLengthMm} mm Achieved
-                    {quantityRequested > 1 && (
-                      <span className="text-xs font-normal text-surface-400 ml-2">
-                        (Total: {((currentSelectedOption.achievedLengthMm * quantityRequested) / 1000).toFixed(2)}m)
-                      </span>
-                    )}
-                  </h4>
-
-                  <p className="text-xs text-surface-300 font-mono mt-1">
-                    Modules: {currentSelectedOption.modules.map((m) => `${m.count}×${m.size}mm`).join(' + ')} · 2×2mm end gaps
-                    {currentSelectedOption.totalJointGapMm > 0
-                      ? ` · ${currentSelectedOption.totalJointGapMm}mm joint gap (${currentSelectedOption.gapPerJointMm}mm/jt)`
-                      : ' · 0mm joint gap'}
-                  </p>
+              </label>
+              <div className="relative">
+                <div className="absolute left-3 top-2.5 w-5 h-5 rounded bg-amber-500/10 border border-amber-500/30 flex items-center justify-center pointer-events-none">
+                  <span className="font-mono text-xs font-black text-amber-400">#</span>
                 </div>
+                <input
+                  type="text"
+                  value={drawingNo}
+                  onChange={(e) => setDrawingNo(e.target.value)}
+                  placeholder="e.g. 1001"
+                  className="w-full pl-10 pr-3 py-2 bg-surface-900 border border-surface-700/80 hover:border-surface-600 rounded-xl font-mono text-base font-black text-amber-300 placeholder-surface-600 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 transition-all shadow-inner tracking-wider"
+                />
+              </div>
+            </div>
 
-                {/* Actions: Export PDF & Confirm Batch */}
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {/* Single Fixture PDF Export Button */}
-                  <button
-                    onClick={() =>
-                      exportSingleFixturePdf(
-                        currentSelectedOption,
-                        requestedLengthMm,
-                        quantityRequested
-                      )
+            {/* Batch Quantity */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold uppercase tracking-wider text-surface-300 flex items-center justify-between">
+                <span>Quantity</span>
+                <span className="px-1.5 py-0.5 rounded text-xs font-mono bg-surface-800 text-surface-300">
+                  Units
+                </span>
+              </label>
+
+              <div className="flex items-center bg-surface-900 border border-surface-700/80 rounded-xl p-0.5 shadow-inner">
+                <button
+                  type="button"
+                  onClick={() => setQuantityRequested(quantityRequested - 1)}
+                  disabled={quantityRequested <= 1}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-surface-800 hover:bg-surface-700 disabled:opacity-30 text-surface-200 font-black text-base transition-all"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={quantityRequested === 0 ? '' : quantityRequested}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === '') setQuantityRequested(0);
+                    else {
+                      const val = parseInt(raw, 10);
+                      if (!isNaN(val)) setQuantityRequested(Math.max(0, Math.min(100, val)));
                     }
-                    className="px-3.5 py-2.5 bg-surface-800 hover:bg-surface-700 text-amber-300 hover:text-amber-200 border border-surface-700 hover:border-amber-500/40 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5"
-                    title="Export Single Fixture Cut Sheet PDF"
-                  >
-                    <span>📄 Export Spec (PDF)</span>
-                  </button>
+                  }}
+                  onWheel={(e) => e.currentTarget.blur()}
+                  onBlur={() => {
+                    if (quantityRequested <= 0) setQuantityRequested(1);
+                  }}
+                  className="w-full text-center bg-transparent font-mono text-base font-black text-amber-300 focus:outline-none py-1"
+                />
+                <button
+                  type="button"
+                  onClick={() => setQuantityRequested(quantityRequested + 1)}
+                  disabled={quantityRequested >= 100}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg bg-surface-800 hover:bg-surface-700 disabled:opacity-30 text-surface-200 font-black text-base transition-all"
+                >
+                  +
+                </button>
+              </div>
 
-                  {/* Confirm & Dispatch Button */}
+              {/* Quick Qty Buttons */}
+              <div className="flex items-center gap-1 pt-0.5 justify-center">
+                {quantityPresets.map((qVal) => (
                   <button
-                    onClick={() => {
-                      if (currentSelectedOption.hasEnoughStockForBatch) {
-                        confirmAndDeduct(currentSelectedOption);
-                      } else {
-                        setShowStockModal(true);
-                      }
-                    }}
-                    className={`px-5 py-2.5 font-bold text-xs rounded-xl shadow-lg transition-all flex items-center gap-1.5 ${
-                      currentSelectedOption.hasEnoughStockForBatch
-                        ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-surface-950 shadow-emerald-500/20'
-                        : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-surface-950 shadow-amber-500/20 ring-1 ring-amber-400/50'
+                    key={qVal}
+                    type="button"
+                    onClick={() => setQuantityRequested(qVal)}
+                    className={`px-1.5 py-0.5 text-xs font-mono rounded border transition-all ${
+                      quantityRequested === qVal
+                        ? 'bg-amber-500 text-surface-950 font-bold border-amber-400 shadow-sm'
+                        : 'bg-surface-800/80 text-surface-300 border-surface-700/80 hover:border-surface-600 hover:text-white'
                     }`}
                   >
-                    {currentSelectedOption.hasEnoughStockForBatch ? (
-                      <span>✓ Confirm & Dispatch Batch</span>
-                    ) : (
-                      <span>⚠️ Stock Shortage ({currentSelectedOption.quantityFulfillable}/{quantityRequested})</span>
-                    )}
+                    {qVal}×
                   </button>
-                </div>
+                ))}
               </div>
+            </div>
+          </div>
 
-              {/* Module Breakdown Alternatives */}
-              {((currentSelectedOption.alternativeBreakdowns && currentSelectedOption.alternativeBreakdowns.length > 0) || customSelectedOption) && (
-                <div className="p-3 bg-surface-950 rounded-xl border border-surface-800/80 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-amber-300 font-bold">
-                      Module Size Combinations:
-                    </span>
-                    <span className="text-[10px] text-surface-400">
-                      Switch module breakdown
-                    </span>
-                  </div>
+          {/* 3. Optical Specs & Precision Gap Engineering (2x2 Grid) */}
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
+            {/* Card 1: CCT */}
+            <div className="p-2.5 bg-surface-900/90 rounded-xl border border-surface-800/90 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-bold text-surface-200">
+                <span className="flex items-center gap-1">
+                  <span>💡</span> CCT
+                </span>
+                <span className="text-xs font-mono text-amber-400 font-semibold">{cct || '3000K'}</span>
+              </div>
+              <input
+                type="text"
+                value={cct}
+                onChange={(e) => setCct(e.target.value)}
+                placeholder="e.g. 3000K"
+                className="w-full px-2.5 py-1.5 bg-surface-950 border border-surface-700/80 hover:border-surface-600 rounded-lg text-center font-mono font-bold text-amber-300 text-sm focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 shadow-inner"
+              />
+              <div className="grid grid-cols-3 gap-1">
+                {['2700K', '3000K', '4000K'].map((kVal) => (
+                  <button
+                    key={kVal}
+                    type="button"
+                    onClick={() => setCct(kVal)}
+                    className={`py-1 text-xs font-mono font-bold rounded border transition-all ${
+                      cct === kVal
+                        ? 'bg-amber-500 text-surface-950 border-amber-400 shadow-sm'
+                        : 'bg-surface-950 text-surface-400 border-surface-800 hover:border-surface-700 hover:text-surface-200'
+                    }`}
+                  >
+                    {kVal}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      onClick={() => setCustomSelectedOption(null)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition-all ${
-                        !customSelectedOption
-                          ? 'bg-amber-500 text-surface-950 border-amber-400'
-                          : 'bg-surface-900 text-surface-300 border-surface-700 hover:border-surface-600'
-                      }`}
-                    >
-                      {result[selectedOptionId === result.atOrBelow.id ? 'atOrBelow' : selectedOptionId === result.atOrAbove.id ? 'atOrAbove' : 'closest'].modules
-                        .map((m) => `${m.count}×${m.size}mm`)
-                        .join(' + ')}
-                    </button>
+            {/* Card 2: CRI */}
+            <div className="p-2.5 bg-surface-900/90 rounded-xl border border-surface-800/90 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-bold text-surface-200">
+                <span className="flex items-center gap-1">
+                  <span>🎨</span> CRI
+                </span>
+                <span className="text-xs font-mono text-amber-400 font-semibold">{cri || '90'} CRI</span>
+              </div>
+              <input
+                type="text"
+                value={cri}
+                onChange={(e) => setCri(e.target.value)}
+                placeholder="e.g. 90"
+                className="w-full px-2.5 py-1.5 bg-surface-950 border border-surface-700/80 hover:border-surface-600 rounded-lg text-center font-mono font-bold text-amber-300 text-sm focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 shadow-inner"
+              />
+              <div className="grid grid-cols-3 gap-1">
+                {['80', '90', '95'].map((rVal) => (
+                  <button
+                    key={rVal}
+                    type="button"
+                    onClick={() => setCri(rVal)}
+                    className={`py-1 text-xs font-mono font-bold rounded border transition-all ${
+                      cri === rVal
+                        ? 'bg-amber-500 text-surface-950 border-amber-400 shadow-sm'
+                        : 'bg-surface-950 text-surface-400 border-surface-800 hover:border-surface-700 hover:text-surface-200'
+                    }`}
+                  >
+                    {rVal}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-                    {(result[selectedOptionId === result.atOrBelow.id ? 'atOrBelow' : selectedOptionId === result.atOrAbove.id ? 'atOrAbove' : 'closest'].alternativeBreakdowns || []).map((altOpt, altIdx) => {
-                      const isThisAlt = customSelectedOption?.id === altOpt.id;
-                      return (
-                        <button
-                          key={altOpt.id || altIdx}
-                          onClick={() => setCustomSelectedOption(altOpt)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition-all ${
-                            isThisAlt
-                              ? 'bg-amber-500 text-surface-950 border-amber-400'
-                              : 'bg-surface-900 text-surface-300 border-surface-700 hover:border-surface-600'
-                          }`}
-                        >
-                          {altOpt.modules.map((m) => `${m.count}×${m.size}mm`).join(' + ')}
-                        </button>
-                      );
-                    })}
-                  </div>
+            {/* Card 3: End Gap */}
+            <div className="p-2.5 bg-surface-900/90 rounded-xl border border-surface-800/90 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-bold text-surface-200">
+                <span className="flex items-center gap-1">
+                  <span>📐</span> End Gap
+                </span>
+                <span className="text-xs font-mono text-amber-300 font-bold">
+                  2×{endGapMm}mm
+                </span>
+              </div>
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  max={20}
+                  step={0.5}
+                  value={endGapMm}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    setEndGapMm(isNaN(val) ? 0 : val);
+                  }}
+                  onWheel={(e) => e.currentTarget.blur()}
+                  placeholder="e.g. 2"
+                  className="w-full px-2.5 py-1.5 bg-surface-950 border border-surface-700/80 hover:border-surface-600 rounded-lg text-center font-mono font-bold text-amber-300 text-sm focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 shadow-inner"
+                />
+              </div>
+              <div className="grid grid-cols-5 gap-1">
+                {[0, 1, 2, 3, 4].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setEndGapMm(v)}
+                    className={`py-1 text-xs font-mono font-bold rounded border transition-all ${
+                      endGapMm === v
+                        ? 'bg-amber-500 text-surface-950 border-amber-400 shadow-sm'
+                        : 'bg-surface-950 text-surface-400 border-surface-800 hover:border-surface-700 hover:text-surface-200'
+                    }`}
+                  >
+                    {v}m
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Card 4: Max Joint Gap */}
+            <div className="p-2.5 bg-surface-900/90 rounded-xl border border-surface-800/90 space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-bold text-surface-200">
+                <span className="flex items-center gap-1">
+                  <span>🔗</span> Joint Gap
+                </span>
+                <span className="text-xs font-mono text-amber-300 font-bold">
+                  {gapToleranceMm}mm max
+                </span>
+              </div>
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  step={0.5}
+                  value={gapToleranceMm}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    setGapToleranceMm(isNaN(val) ? 0 : val);
+                  }}
+                  onWheel={(e) => e.currentTarget.blur()}
+                  placeholder="e.g. 1"
+                  className="w-full px-2.5 py-1.5 bg-surface-950 border border-surface-700/80 hover:border-surface-600 rounded-lg text-center font-mono font-bold text-amber-300 text-sm focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 shadow-inner"
+                />
+              </div>
+              <div className="grid grid-cols-5 gap-1">
+                {[0, 1, 1.5, 2, 3].map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setGapToleranceMm(v)}
+                    className={`py-1 text-xs font-mono font-bold rounded border transition-all ${
+                      gapToleranceMm === v
+                        ? 'bg-amber-500 text-surface-950 border-amber-400 shadow-sm'
+                        : 'bg-surface-950 text-surface-400 border-surface-800 hover:border-surface-700 hover:text-surface-200'
+                    }`}
+                  >
+                    {v}m
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Calculation Mode (Stock Priority vs Exact Extrusion) */}
+          <div className="pt-2 border-t border-surface-800/80">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setOptimizationMode('stock-specific')}
+                className={`p-2.5 rounded-xl border text-left transition-all flex items-start justify-between ${
+                  optimizationMode === 'stock-specific'
+                    ? 'bg-amber-500/10 border-amber-500/60 ring-1 ring-amber-500/30'
+                    : 'bg-surface-900/60 border-surface-800 hover:border-surface-700'
+                }`}
+              >
+                <div>
+                  <span className="font-bold text-xs text-surface-100 flex items-center gap-1">
+                    <span>📦</span> Stock Priority
+                  </span>
+                  <p className="text-xs text-surface-400 mt-0.5 leading-tight">
+                    Minimizes cuts & solder labor.
+                  </p>
+                </div>
+                {optimizationMode === 'stock-specific' && (
+                  <span className="px-1.5 py-0.2 rounded text-xs font-bold bg-amber-400 text-surface-950 font-mono shrink-0 ml-1">
+                    ACTIVE
+                  </span>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setOptimizationMode('client-specific')}
+                className={`p-2.5 rounded-xl border text-left transition-all flex items-start justify-between ${
+                  optimizationMode === 'client-specific'
+                    ? 'bg-amber-500/10 border-amber-500/60 ring-1 ring-amber-500/30'
+                    : 'bg-surface-900/60 border-surface-800 hover:border-surface-700'
+                }`}
+              >
+                <div>
+                  <span className="font-bold text-xs text-surface-100 flex items-center gap-1">
+                    <span>🎯</span> Exact Extrusion
+                  </span>
+                  <p className="text-xs text-surface-400 mt-0.5 leading-tight">
+                    Precision length match.
+                  </p>
+                </div>
+                {optimizationMode === 'client-specific' && (
+                  <span className="px-1.5 py-0.2 rounded text-xs font-bold bg-amber-400 text-surface-950 font-mono shrink-0 ml-1">
+                    ACTIVE
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Live Achievable Results, Visual LED Strip & Dispatch Deck */}
+        <div className="xl:col-span-7 space-y-3.5">
+          {result ? (
+            <>
+              {result.warningMessage && (
+                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono flex items-center gap-2">
+                  <span>⚠️</span>
+                  <span>{result.warningMessage}</span>
                 </div>
               )}
 
-              {/* Strip Visual for Selected Option */}
-              <VisualLedStrip option={currentSelectedOption} showDetails={true} />
+              {/* Section Heading */}
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-surface-100 flex items-center gap-2">
+                  <span>📊</span> Achievable Options for {requestedLengthMm}mm ({quantityRequested}×)
+                </h3>
+                <span className="text-xs font-mono text-surface-400">
+                  Click any option to preview & dispatch
+                </span>
+              </div>
+
+              {/* 3 Result Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <OptionCard
+                  option={result.closest}
+                  badgeColor="amber"
+                  isSelected={selectedOptionId === result.closest.id && !customSelectedOption}
+                  onSelect={() => {
+                    setCustomSelectedOption(null);
+                    setSelectedOptionId(result.closest.id);
+                  }}
+                />
+
+                <OptionCard
+                  option={result.atOrBelow}
+                  badgeColor="emerald"
+                  isSelected={selectedOptionId === result.atOrBelow.id && !customSelectedOption}
+                  onSelect={() => {
+                    setCustomSelectedOption(null);
+                    setSelectedOptionId(result.atOrBelow.id);
+                  }}
+                />
+
+                <OptionCard
+                  option={result.atOrAbove}
+                  badgeColor="blue"
+                  isSelected={selectedOptionId === result.atOrAbove.id && !customSelectedOption}
+                  onSelect={() => {
+                    setCustomSelectedOption(null);
+                    setSelectedOptionId(result.atOrAbove.id);
+                  }}
+                />
+              </div>
+
+              {/* Selected Option Detail, Visual Strip & Dispatch Action Box */}
+              {currentSelectedOption && (
+                <div className="glass-card p-4 sm:p-5 border-amber-500/30 bg-surface-900/90 space-y-3.5 shadow-xl">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-surface-800">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold">
+                          {currentSelectedOption.title}
+                        </span>
+                        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          Tag #{drawingNo || '1001'}
+                        </span>
+                        <span className="text-xs font-mono text-surface-300 bg-surface-800 px-2 py-0.5 rounded border border-surface-700">
+                          {cct || '3000K'} · {cri || '90'} CRI
+                        </span>
+                        <span className="text-xs text-surface-400 font-mono">
+                          ({quantityRequested}× unit{quantityRequested > 1 ? 's' : ''})
+                        </span>
+                      </div>
+
+                      <div className="flex items-baseline gap-2 mt-1">
+                        <h4 className="text-2xl font-black text-surface-100 font-mono">
+                          {currentSelectedOption.achievedLengthMm} mm
+                        </h4>
+                        <span className={`text-xs font-mono font-bold ${
+                          currentSelectedOption.deltaMm === 0
+                            ? 'text-emerald-400'
+                            : currentSelectedOption.deltaMm > 0
+                            ? 'text-amber-400'
+                            : 'text-surface-400'
+                        }`}>
+                          ({currentSelectedOption.deltaMm === 0
+                            ? 'Exact target length'
+                            : currentSelectedOption.deltaMm > 0
+                            ? `+${currentSelectedOption.deltaMm}mm over target`
+                            : `${currentSelectedOption.deltaMm}mm under target`})
+                        </span>
+                        {quantityRequested > 1 && (
+                          <span className="text-xs text-surface-400 font-mono">
+                            · Total: {((currentSelectedOption.achievedLengthMm * quantityRequested) / 1000).toFixed(2)}m
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-surface-300 font-mono mt-0.5">
+                        Formula: {currentSelectedOption.modules.map((m) => `${m.count}×${m.size}mm`).join(' + ')} · 2×{currentSelectedOption.endGapMm ?? endGapMm}mm ends
+                        {currentSelectedOption.totalJointGapMm > 0
+                          ? ` · ${currentSelectedOption.totalJointGapMm}mm joint gap (${currentSelectedOption.gapPerJointMm}mm/jt)`
+                          : ' · 0mm joint gap'}
+                      </p>
+                      <p className="text-xs font-mono text-amber-300/90 mt-0.5">
+                        Span: <span className="font-bold text-amber-200">{currentSelectedOption.minAchievableMm ?? (currentSelectedOption.moduleSumMm + currentSelectedOption.totalEndGapMm)}mm (min)</span> to <span className="font-bold text-amber-200">{currentSelectedOption.maxAchievableMm ?? (currentSelectedOption.moduleSumMm + currentSelectedOption.totalEndGapMm + currentSelectedOption.totalJointsCount * gapToleranceMm)}mm (max)</span> (0–{gapToleranceMm}mm gap limit)
+                      </p>
+                    </div>
+
+                    {/* Actions: Export Spec PDF & Confirm Batch */}
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        onClick={() =>
+                          exportSingleFixturePdf(
+                            currentSelectedOption,
+                            requestedLengthMm,
+                            quantityRequested,
+                            drawingNo,
+                            cct,
+                            cri,
+                            stock
+                          )
+                        }
+                        className="px-3.5 py-2.5 bg-surface-800 hover:bg-surface-700 text-amber-300 hover:text-amber-200 border border-surface-700 hover:border-amber-500/40 rounded-xl text-xs font-mono font-bold transition-all flex items-center gap-1.5"
+                        title="Export Single Fixture Cut Sheet PDF"
+                      >
+                        <span>📄 Export Spec (PDF)</span>
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          if (currentSelectedOption.hasEnoughStockForBatch) {
+                            confirmAndDeduct(currentSelectedOption);
+                          } else {
+                            setShowStockModal(true);
+                          }
+                        }}
+                        className={`px-5 py-2.5 font-black text-xs font-mono rounded-xl shadow-lg transition-all flex items-center gap-1.5 ${
+                          currentSelectedOption.hasEnoughStockForBatch
+                            ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-surface-950 shadow-emerald-500/25 ring-1 ring-emerald-400'
+                            : 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-surface-950 shadow-amber-500/25 ring-1 ring-amber-400'
+                        }`}
+                      >
+                        {currentSelectedOption.hasEnoughStockForBatch ? (
+                          <span>✓ Confirm & Dispatch Batch</span>
+                        ) : (
+                          <span>⚠️ Stock Shortage ({currentSelectedOption.quantityFulfillable}/{quantityRequested})</span>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Module Breakdown Alternatives (Top choices) */}
+                  {((currentSelectedOption.alternativeBreakdowns && currentSelectedOption.alternativeBreakdowns.length > 0) || customSelectedOption) && (
+                    <div className="flex flex-wrap items-center gap-2 p-2.5 bg-surface-950/80 rounded-xl border border-surface-800">
+                      <div className="flex items-center gap-1.5 text-surface-400 font-mono text-xs shrink-0 mr-1">
+                        <span className="text-amber-400 font-bold">Combinations:</span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          onClick={() => setCustomSelectedOption(null)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition-all flex items-center gap-1.5 shadow-sm ${
+                            !customSelectedOption
+                              ? 'bg-amber-500 text-surface-950 border-amber-400 shadow-amber-500/20'
+                              : 'bg-surface-900 text-surface-300 border-surface-700 hover:border-surface-600'
+                          }`}
+                        >
+                          <span className="text-xs px-1 py-0.2 rounded bg-surface-950/20 font-sans">Primary</span>
+                          <span>
+                            {result[selectedOptionId === result.atOrBelow.id ? 'atOrBelow' : selectedOptionId === result.atOrAbove.id ? 'atOrAbove' : 'closest'].modules
+                              .map((m) => `${m.count}×${m.size}mm`)
+                              .join(' + ')}
+                          </span>
+                        </button>
+
+                        {(result[selectedOptionId === result.atOrBelow.id ? 'atOrBelow' : selectedOptionId === result.atOrAbove.id ? 'atOrAbove' : 'closest'].alternativeBreakdowns || [])
+                          .slice(0, 3)
+                          .map((altOpt, altIdx) => {
+                            const isThisAlt = customSelectedOption?.id === altOpt.id;
+                            return (
+                              <button
+                                key={altOpt.id || altIdx}
+                                onClick={() => setCustomSelectedOption(altOpt)}
+                                className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition-all flex items-center gap-1.5 shadow-sm ${
+                                  isThisAlt
+                                    ? 'bg-amber-500 text-surface-950 border-amber-400 shadow-amber-500/20'
+                                    : 'bg-surface-900 text-surface-300 border-surface-700 hover:border-surface-600'
+                                }`}
+                              >
+                                <span className="text-xs px-1 py-0.2 rounded bg-surface-800 text-surface-400 font-sans">Alt {altIdx + 1}</span>
+                                <span>{altOpt.modules.map((m) => `${m.count}×${m.size}mm`).join(' + ')}</span>
+                              </button>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Strip Visual for Selected Option */}
+                  <VisualLedStrip option={currentSelectedOption} showDetails={true} />
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="glass-card p-12 text-center space-y-3 border-dashed border-surface-800">
+              <span className="text-4xl">⚡</span>
+              <h3 className="text-base font-bold text-surface-200">Enter Extrusion Length</h3>
+              <p className="text-xs text-surface-400 font-mono max-w-md mx-auto">
+                Type target profile millimeters on the left to immediately preview optimal LED module breakdown, gap calculations, and cut specs.
+              </p>
             </div>
           )}
         </div>
-      )}
+      </div>
 
       {/* Stock Shortage Modal */}
       {showStockModal && currentSelectedOption && (
@@ -585,11 +810,11 @@ function OptionCard({ option, badgeColor, isSelected, onSelect }: OptionCardProp
       <div>
         {/* Header */}
         <div className="flex items-center justify-between gap-2 mb-2">
-          <span className={`px-2 py-0.5 rounded text-[10px] font-bold border font-mono ${badgeStyles[badgeColor]}`}>
+          <span className={`px-2 py-0.5 rounded text-xs font-bold border font-mono ${badgeStyles[badgeColor]}`}>
             {option.title}
           </span>
           <span
-            className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${
+            className={`text-xs font-mono font-bold px-1.5 py-0.5 rounded border ${
               option.hasEnoughStockForBatch
                 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                 : option.quantityFulfillable > 0
@@ -609,7 +834,7 @@ function OptionCard({ option, badgeColor, isSelected, onSelect }: OptionCardProp
         <div className="font-mono text-xl sm:text-2xl font-black text-surface-100">
           {option.achievedLengthMm} <span className="text-xs text-surface-400">mm</span>
         </div>
-        <div className="text-[11px] font-mono text-surface-400 mb-2.5">
+        <div className="text-xs font-mono text-surface-400 mb-2.5">
           {deltaStr}
         </div>
 
@@ -624,12 +849,18 @@ function OptionCard({ option, badgeColor, isSelected, onSelect }: OptionCardProp
             </span>
           ))}
           <span className="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 text-xs font-mono border border-amber-500/20">
-            2×2mm ends
+            2×{option.endGapMm ?? 2}mm ends
           </span>
         </div>
 
         {/* Specs */}
-        <div className="text-[11px] font-mono text-surface-400 bg-surface-950/60 p-2 rounded-lg border border-surface-800 space-y-0.5">
+        <div className="text-xs font-mono text-surface-400 bg-surface-950/60 p-2 rounded-lg border border-surface-800 space-y-1">
+          <div className="flex justify-between items-center text-amber-300/90 border-b border-surface-800/80 pb-1">
+            <span>Achievable Span:</span>
+            <span className="font-bold text-amber-200">
+              {option.minAchievableMm ?? (option.moduleSumMm + option.totalEndGapMm)}mm – {option.maxAchievableMm ?? (option.moduleSumMm + option.totalEndGapMm + option.totalJointsCount * 3)}mm
+            </span>
+          </div>
           <div className="flex justify-between">
             <span>Joint Spacing:</span>
             <span className={option.totalJointGapMm > 0 ? 'text-amber-300' : 'text-surface-300'}>

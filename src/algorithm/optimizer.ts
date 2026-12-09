@@ -1,1 +1,0 @@
-export { calculateFixtureOptions } from './fixtureCalculator';

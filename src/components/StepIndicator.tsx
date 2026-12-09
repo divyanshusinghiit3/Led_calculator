@@ -15,14 +15,14 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({
   const steps = [
     {
       num: 1 as const,
-      title: 'Inventory Setup',
+      title: 'Module Inventory',
       desc: 'Set module counts on hand',
       badge: 'Step 1',
     },
     {
       num: 2 as const,
       title: 'Fixture Calculator',
-      desc: 'Calculate cuts, joints & gaps',
+      desc: 'Length, module cascade & stock',
       badge: 'Step 2',
     },
     {
@@ -80,7 +80,7 @@ export const StepIndicator: React.FC<StepIndicatorProps> = ({
                     {step.title}
                   </span>
                 </div>
-                <p className="text-[11px] text-surface-400 truncate mt-0.5 font-mono">
+                <p className="text-xs text-surface-400 truncate mt-0.5 font-mono">
                   {step.desc}
                 </p>
               </div>

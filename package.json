@@ -5,15 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "convert:drivers": "node scripts/convert-drivers.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "test:cob": "node scripts/verify-cob-current.mjs",
+    "test:combos": "node scripts/verify-family-combos.mjs",
+    "test:drivers": "node scripts/verify-driver-engine.mjs",
+    "audit:math": "node scripts/audit-math.mjs",
+    "preview": "vite preview",
+    "package:offline": "node package-offline.mjs",
+    "build:exe": "node build-exe.mjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "xlsx": "^0.18.5",
     "zustand": "^5.0.15"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import type { FixtureOption, ModuleSize } from '../types';
 
 interface VisualLedStripProps {
@@ -7,7 +7,7 @@ interface VisualLedStripProps {
   className?: string;
 }
 
-export const VisualLedStrip: React.FC<VisualLedStripProps> = ({
+export const VisualLedStrip: React.FC<VisualLedStripProps> = memo(({
   option,
   showDetails = true,
   className = '',
@@ -31,6 +31,8 @@ export const VisualLedStrip: React.FC<VisualLedStripProps> = ({
   }
 
   const moduleSum = option.moduleSumMm;
+  const isDense = flattenedModules.length > 25;
+  const minModuleWidth = flattenedModules.length > 50 ? '20px' : flattenedModules.length > 25 ? '28px' : '36px';
 
   return (
     <div className={`space-y-2.5 ${className}`}>
@@ -40,8 +42,8 @@ export const VisualLedStrip: React.FC<VisualLedStripProps> = ({
         <div className="absolute inset-x-0 top-2 h-0.5 bg-amber-500/15" />
         <div className="absolute inset-x-0 bottom-2 h-0.5 bg-amber-500/15" />
 
-        {/* Scaled LED Track */}
-        <div className="relative flex items-center h-14 w-full rounded-lg bg-surface-900 overflow-hidden border border-amber-500/30 shadow-md">
+        {/* Scaled LED Track with Smooth Horizontal Scroll for Long Runs */}
+        <div className="relative flex items-center h-14 w-full rounded-lg bg-surface-900 overflow-x-auto overflow-y-hidden border border-amber-500/30 shadow-md">
           {/* 1. Left End Gap (2mm) */}
           {endGapMm > 0 && (
             <div
@@ -49,26 +51,28 @@ export const VisualLedStrip: React.FC<VisualLedStripProps> = ({
               style={{ width: '38px' }}
               title={`Left End Gap: ${endGapMm}mm`}
             >
-              <span className="text-[9px] font-mono font-bold text-amber-300 uppercase leading-none">
+              <span className="text-xs font-mono font-bold text-amber-300 uppercase leading-none">
                 {endGapMm}mm
               </span>
-              <span className="text-[7px] text-surface-400 font-mono mt-0.5">End</span>
+              <span className="text-xs text-surface-400 font-mono mt-0.5">End</span>
             </div>
           )}
 
           {/* 2. Scaled LED Modules Container */}
-          <div className="relative flex items-center h-full flex-1 overflow-hidden">
+          <div className="relative flex items-center h-full flex-1">
             {flattenedModules.map((size, idx) => {
               const widthPct = (size / Math.max(1, moduleSum)) * 100;
               const hasRightJoint = idx < flattenedModules.length - 1;
-              const dotCount = Math.max(2, Math.floor(size / 70));
+              const dotCount = isDense
+                ? Math.min(3, Math.max(1, Math.floor(size / 300)))
+                : Math.min(16, Math.max(2, Math.floor(size / 70)));
 
               return (
                 <React.Fragment key={`${size}-${idx}`}>
                   {/* Module Block */}
                   <div
-                    className="relative h-full flex flex-col justify-between p-1 bg-gradient-to-b from-surface-800 via-surface-850 to-surface-900 border-r border-surface-700/50 group transition-all"
-                    style={{ width: `${widthPct}%`, minWidth: '36px' }}
+                    className="relative h-full flex flex-col justify-between p-1 bg-gradient-to-b from-surface-800 via-surface-850 to-surface-900 border-r border-surface-700/50 group transition-all shrink-0"
+                    style={{ width: `${widthPct}%`, minWidth: minModuleWidth }}
                   >
                     {/* Copper trace top */}
                     <div className="w-full h-0.5 bg-amber-600/40 rounded-full" />
@@ -84,10 +88,10 @@ export const VisualLedStrip: React.FC<VisualLedStripProps> = ({
                     </div>
 
                     {/* Module Size Label */}
-                    <div className="flex items-center justify-between w-full text-[10px] font-mono font-bold text-amber-200/90 truncate px-1">
-                      <span>{size}mm</span>
-                      {widthPct > 22 && (
-                        <span className="text-[8px] text-surface-400 font-normal">
+                    <div className="flex items-center justify-center sm:justify-between w-full text-xs font-mono font-bold text-amber-200/90 truncate px-0.5">
+                      <span>{widthPct < 10 && !isDense ? `${size}` : `${size}mm`}</span>
+                      {widthPct > 22 && !isDense && (
+                        <span className="text-xs text-surface-400 font-normal">
                           M{idx + 1}
                         </span>
                       )}
@@ -100,7 +104,7 @@ export const VisualLedStrip: React.FC<VisualLedStripProps> = ({
                   {/* Physical Joint & Gap Line between modules */}
                   {hasRightJoint && (
                     <div
-                      className="relative flex items-center justify-center h-full bg-amber-500/20 border-x border-amber-400/60"
+                      className="relative flex items-center justify-center h-full bg-amber-500/20 border-x border-amber-400/60 shrink-0"
                       style={{
                         width: totalJointGapMm > 0 ? `${Math.max(5, gapPerJointMm * 3.5)}px` : '2px',
                       }}
@@ -123,10 +127,10 @@ export const VisualLedStrip: React.FC<VisualLedStripProps> = ({
               style={{ width: '38px' }}
               title={`Right End Gap: ${endGapMm}mm`}
             >
-              <span className="text-[9px] font-mono font-bold text-amber-300 uppercase leading-none">
+              <span className="text-xs font-mono font-bold text-amber-300 uppercase leading-none">
                 {endGapMm}mm
               </span>
-              <span className="text-[7px] text-surface-400 font-mono mt-0.5">End</span>
+              <span className="text-xs text-surface-400 font-mono mt-0.5">End</span>
             </div>
           )}
         </div>
@@ -139,14 +143,14 @@ export const VisualLedStrip: React.FC<VisualLedStripProps> = ({
                 Total: {achievedLengthMm}mm
               </span>
               {achievedLengthMm !== requestedLengthMm && (
-                <span className="text-amber-400 text-[11px]">
+                <span className="text-amber-400 text-xs">
                   ({achievedLengthMm > requestedLengthMm ? '+' : ''}
                   {achievedLengthMm - requestedLengthMm}mm vs {requestedLengthMm}mm target)
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2 text-[11px]">
+            <div className="flex items-center gap-2 text-xs">
               <span className="text-amber-300">
                 End Gaps: 2×{endGapMm}mm
               </span>
@@ -162,10 +166,18 @@ export const VisualLedStrip: React.FC<VisualLedStripProps> = ({
                   </span>
                 </>
               )}
+              {option.minAchievableMm !== undefined && option.maxAchievableMm !== undefined && (
+                <>
+                  <span>•</span>
+                  <span className="text-amber-300 font-semibold">
+                    Span: {option.minAchievableMm}mm (min) – {option.maxAchievableMm}mm (max)
+                  </span>
+                </>
+              )}
             </div>
           </div>
         )}
       </div>
     </div>
   );
-};
+});

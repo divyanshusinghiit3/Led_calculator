@@ -19,7 +19,7 @@ export const StockPanel: React.FC<StockPanelProps> = ({ className = '' }) => {
         </div>
         <button
           onClick={resetStock}
-          className="text-[11px] text-surface-400 hover:text-amber-300 transition-colors font-mono"
+          className="text-xs text-surface-400 hover:text-amber-300 transition-colors font-mono"
           title="Reset to default stock quantities"
         >
           ↺ Reset
@@ -48,7 +48,7 @@ export const StockPanel: React.FC<StockPanelProps> = ({ className = '' }) => {
             >
               <div className="flex items-center justify-between text-xs font-mono mb-1.5">
                 <span className="font-bold text-surface-200">{size}mm</span>
-                <span className={`px-1.5 py-0.2 rounded text-[10px] font-semibold border ${statusStyle}`}>
+                <span className={`px-1.5 py-0.2 rounded text-xs font-semibold border ${statusStyle}`}>
                   {statusText}
                 </span>
               </div>
@@ -69,6 +69,7 @@ export const StockPanel: React.FC<StockPanelProps> = ({ className = '' }) => {
                     min={0}
                     value={count}
                     onChange={(e) => updateStockCount(size, parseInt(e.target.value) || 0)}
+                    onWheel={(e) => e.currentTarget.blur()}
                     className="w-10 text-center bg-transparent font-mono text-sm font-bold text-surface-100 focus:outline-none focus:ring-1 focus:ring-amber-500/40 rounded"
                   />
                 </div>
